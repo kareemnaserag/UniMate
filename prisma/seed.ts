@@ -35,34 +35,33 @@ const firstSemesterSubjects = [
 
 async function seed() {
   try {
-    await prisma.$transaction(async (transaction) => {
-    await transaction.role.upsert({
+    await prisma.role.upsert({
       where: { key: RoleKey.STUDENT },
       create: { key: RoleKey.STUDENT },
       update: {},
     });
-    await transaction.role.upsert({
+    await prisma.role.upsert({
       where: { key: RoleKey.CONTENT_EDITOR },
       create: { key: RoleKey.CONTENT_EDITOR },
       update: {},
     });
-    const adminRole = await transaction.role.upsert({
+    const adminRole = await prisma.role.upsert({
       where: { key: RoleKey.ADMIN },
       create: { key: RoleKey.ADMIN },
       update: {},
     });
-    const superAdminRole = await transaction.role.upsert({
+    const superAdminRole = await prisma.role.upsert({
       where: { key: RoleKey.SUPER_ADMIN },
       create: { key: RoleKey.SUPER_ADMIN },
       update: {},
     });
 
-    const semesterOne = await transaction.semester.upsert({
+    const semesterOne = await prisma.semester.upsert({
       where: { code: "S1" },
       create: { code: "S1", name: "Semester 1", year: 1, isConfigured: true },
       update: { name: "Semester 1", year: 1, isConfigured: true },
     });
-    await transaction.semester.upsert({
+    await prisma.semester.upsert({
       where: { code: "S2" },
       create: { code: "S2", name: "Semester 2", year: 1, isConfigured: false },
       update: { name: "Semester 2", year: 1, isConfigured: false },
@@ -75,7 +74,7 @@ async function seed() {
       { code: "RESOURCE_FAVORITE", title: "جامع الموارد", description: "حفظت مصدرًا تعليميًا.", xpReward: 10 },
     ];
     for (const achievement of achievements) {
-      await transaction.achievement.upsert({
+      await prisma.achievement.upsert({
         where: { code: achievement.code },
         create: achievement,
         update: { title: achievement.title, description: achievement.description, xpReward: achievement.xpReward },
@@ -83,7 +82,7 @@ async function seed() {
     }
 
     for (const subject of firstSemesterSubjects) {
-      await transaction.subject.upsert({
+      await prisma.subject.upsert({
         where: { slug: subject.slug },
         create: { ...subject, semesterId: semesterOne.id, status: "PUBLISHED", academicYear: 1 },
         update: { name: subject.name, position: subject.position, semesterId: semesterOne.id, status: "PUBLISHED", academicYear: 1 },
@@ -91,7 +90,7 @@ async function seed() {
     }
 
     const passwordHash = hashSync(finalAdminPassword, 12);
-    const admin = await transaction.user.upsert({
+    const admin = await prisma.user.upsert({
       where: { email: finalAdminEmail },
       create: {
         email: finalAdminEmail,
@@ -112,17 +111,21 @@ async function seed() {
       },
       select: { id: true },
     });
+    const adminId = admin?.id ?? (await prisma.user.findUnique({
+      where: { email: finalAdminEmail },
+      select: { id: true },
+    }))?.id;
+    if (!adminId) throw new Error("Failed to resolve the configured administrator account.");
 
-    await transaction.userRole.upsert({
-      where: { userId_roleId: { userId: admin.id, roleId: adminRole.id } },
-      create: { userId: admin.id, roleId: adminRole.id },
+    await prisma.userRole.upsert({
+      where: { userId_roleId: { userId: adminId, roleId: adminRole.id } },
+      create: { userId: adminId, roleId: adminRole.id },
       update: {},
     });
-    await transaction.userRole.upsert({
-      where: { userId_roleId: { userId: admin.id, roleId: superAdminRole.id } },
-      create: { userId: admin.id, roleId: superAdminRole.id },
+    await prisma.userRole.upsert({
+      where: { userId_roleId: { userId: adminId, roleId: superAdminRole.id } },
+      create: { userId: adminId, roleId: superAdminRole.id },
       update: {},
-    });
     });
     console.info("Seeded roles, semesters, the confirmed Semester 1 subjects, and the configured admin account.");
   } finally {

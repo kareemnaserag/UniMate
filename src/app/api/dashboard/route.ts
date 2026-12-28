@@ -19,8 +19,6 @@ export async function GET() {
   const [
     profile,
     enrollments,
-    lecturesCompleted,
-    publishedLectures,
     upcomingExams,
     todayTasks,
     completedTasks,
@@ -42,10 +40,12 @@ export async function GET() {
       include: { subject: { select: { id: true, slug: true, name: true, status: true } } },
       orderBy: { enrolledAt: "desc" },
     }),
-    database.userProgress.count({ where: { userId: user.id, completedAt: { not: null } } }),
-    database.lecture.count({ where: { status: ContentStatus.PUBLISHED } }),
     database.exam.findMany({
-      where: { status: ContentStatus.PUBLISHED, startsAt: { gte: now } },
+      where: {
+        status: ContentStatus.PUBLISHED,
+        startsAt: { gte: now },
+        subject: { enrollments: { some: { userId: user.id } } },
+      },
       include: { subject: { select: { id: true, name: true, slug: true } } },
       orderBy: { startsAt: "asc" },
       take: 5,
@@ -91,6 +91,62 @@ export async function GET() {
       take: 5,
     }),
   ]);
+
+  const enrolledSubjectIds = enrollments.map(({ subject }) => subject.id);
+  const [publishedLectures, lecturesCompleted] = enrolledSubjectIds.length === 0
+    ? [0, 0]
+    : await Promise.all([
+        database.lecture.count({
+          where: {
+            status: ContentStatus.PUBLISHED,
+            chapter: { subjectId: { in: enrolledSubjectIds } },
+          },
+        }),
+        database.userProgress.count({
+          where: {
+            userId: user.id,
+            completedAt: { not: null },
+            lecture: {
+              status: ContentStatus.PUBLISHED,
+              chapter: { subjectId: { in: enrolledSubjectIds } },
+            },
+          },
+        }),
+      ]);
+
+  const publishedLectureRows = enrolledSubjectIds.length === 0
+    ? []
+    : await database.lecture.findMany({
+        where: {
+          status: ContentStatus.PUBLISHED,
+          chapter: { subjectId: { in: enrolledSubjectIds } },
+        },
+        select: { chapter: { select: { subjectId: true } } },
+      });
+  const completedCountsBySubject = enrolledSubjectIds.length === 0
+    ? []
+    : await database.userProgress.findMany({
+        where: {
+          userId: user.id,
+          completedAt: { not: null },
+          lecture: {
+            status: ContentStatus.PUBLISHED,
+            chapter: { subjectId: { in: enrolledSubjectIds } },
+          },
+        },
+        select: { lecture: { select: { chapter: { select: { subjectId: true } } } } },
+      });
+
+  const publishedBySubject = new Map<string, number>();
+  for (const row of publishedLectureRows) {
+    const subjectId = row.chapter.subjectId;
+    publishedBySubject.set(subjectId, (publishedBySubject.get(subjectId) ?? 0) + 1);
+  }
+  const completedBySubject = new Map<string, number>();
+  for (const row of completedCountsBySubject) {
+    const subjectId = row.lecture.chapter.subjectId;
+    completedBySubject.set(subjectId, (completedBySubject.get(subjectId) ?? 0) + 1);
+  }
 
   const progressPercent = publishedLectures === 0
     ? 0
@@ -157,7 +213,19 @@ export async function GET() {
       quizAttempts: quizAttempts.length,
       quizAverage,
     },
-    enrollments: enrollments.map(({ subject, enrolledAt }) => ({ ...subject, enrolledAt })),
+    enrollments: enrollments.map(({ subject, enrolledAt }) => {
+      const subjectPublishedLectures = publishedBySubject.get(subject.id) ?? 0;
+      const subjectCompletedLectures = completedBySubject.get(subject.id) ?? 0;
+      return {
+        ...subject,
+        enrolledAt,
+        publishedLectures: subjectPublishedLectures,
+        completedLectures: subjectCompletedLectures,
+        lectureProgress: subjectPublishedLectures === 0
+          ? 0
+          : Math.round((subjectCompletedLectures / subjectPublishedLectures) * 100),
+      };
+    }),
     upcomingExams,
     todayTasks,
     notifications,

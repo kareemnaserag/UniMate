@@ -8,9 +8,11 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   ClipboardList,
+  FileText,
   LibraryBig,
   Settings,
   UsersRound,
+  Video,
 } from "lucide-react";
 import { useLocale } from "@/components/unimate-shell";
 import { PlannerWorkspace } from "@/components/planner-workspace";
@@ -19,10 +21,14 @@ import { ResourceLibrary } from "@/components/resource-library";
 import { NotificationsWorkspace } from "@/components/notifications-workspace";
 import { CommunityWorkspace } from "@/components/community-workspace";
 import { PracticeZone } from "@/components/practice-zone";
+import { LearningContentLibrary } from "@/components/learning-content-library";
 
 export type SectionKey =
   | "planner"
   | "exams"
+  | "lectures"
+  | "summaries"
+  | "videos"
   | "question-bank"
   | "resources"
   | "progress"
@@ -33,6 +39,9 @@ export type SectionKey =
 const icons = {
   planner: ClipboardList,
   exams: CalendarDays,
+  lectures: FileText,
+  summaries: LibraryBig,
+  videos: Video,
   "question-bank": Brain,
   resources: LibraryBig,
   progress: ChartNoAxesCombined,
@@ -62,6 +71,27 @@ const copy: Record<"en" | "ar", Record<SectionKey, {
       description: "Keep track of official exams, quizzes, and assignment deadlines.",
       emptyTitle: "No official dates published",
       emptyText: "Official exam dates have not been added. No dates are assumed or generated.",
+    },
+    lectures: {
+      title: "Lectures",
+      eyebrow: "COURSE CONTENT",
+      description: "Browse published lectures from your first-year courses.",
+      emptyTitle: "No lectures published",
+      emptyText: "Verified lectures will appear here when added by an administrator.",
+    },
+    summaries: {
+      title: "Summaries",
+      eyebrow: "REVIEW MATERIAL",
+      description: "Download course summaries that have been published by an administrator.",
+      emptyTitle: "No summaries published",
+      emptyText: "Verified summaries will appear here when they are added.",
+    },
+    videos: {
+      title: "Videos",
+      eyebrow: "WATCH & LEARN",
+      description: "Open verified educational videos added to your course library.",
+      emptyTitle: "No videos published",
+      emptyText: "Verified course videos will appear here when added.",
     },
     "question-bank": {
       title: "Question Bank",
@@ -121,6 +151,27 @@ const copy: Record<"en" | "ar", Record<SectionKey, {
       emptyTitle: "لم تُنشر مواعيد رسمية",
       emptyText: "لم تتم إضافة مواعيد الامتحانات الرسمية. لم يتم افتراض أو إنشاء أي مواعيد.",
     },
+    lectures: {
+      title: "المحاضرات",
+      eyebrow: "محتوى المقررات",
+      description: "تصفح المحاضرات المنشورة في مقررات السنة الأولى.",
+      emptyTitle: "لا توجد محاضرات منشورة",
+      emptyText: "ستظهر هنا المحاضرات المعتمدة عند إضافتها من الإدارة.",
+    },
+    summaries: {
+      title: "الملخصات",
+      eyebrow: "مواد المراجعة",
+      description: "تصفح الملخصات التي نشرتها إدارة المنصة.",
+      emptyTitle: "لا توجد ملخصات منشورة",
+      emptyText: "ستظهر هنا الملخصات المعتمدة بعد إضافتها.",
+    },
+    videos: {
+      title: "الفيديوهات",
+      eyebrow: "شاهد وتعلّم",
+      description: "شاهد الفيديوهات التعليمية المعتمدة والمضافة إلى مكتبة المقررات.",
+      emptyTitle: "لا توجد فيديوهات منشورة",
+      emptyText: "ستظهر هنا الفيديوهات المعتمدة بعد إضافتها.",
+    },
     "question-bank": {
       title: "بنك الأسئلة",
       eyebrow: "تدرب وراجع",
@@ -168,6 +219,9 @@ const copy: Record<"en" | "ar", Record<SectionKey, {
 
 export function SectionContent({ section }: { section: SectionKey }) {
   const language = useLocale();
+  if (section === "lectures" || section === "summaries" || section === "videos") {
+    return <LearningContentLibrary kind={section} />;
+  }
   if (section === "question-bank") return <PracticeZone />;
   if (section === "planner") return <PlannerWorkspace />;
   if (section === "exams") return <ExamCenter />;

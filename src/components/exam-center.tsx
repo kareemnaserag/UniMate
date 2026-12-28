@@ -24,13 +24,13 @@ export function ExamCenter() {
       try {
         const response = await fetch("/api/exams", { cache: "no-store" });
         const payload: unknown = await response.json();
-        if (!response.ok) throw new Error("Unable to load exam schedule.");
+        if (!response.ok) throw new Error("تعذر تحميل جدول الامتحانات.");
         const parsed = responseSchema.safeParse(payload);
-        if (!parsed.success) throw new Error("Invalid exam schedule response.");
+        if (!parsed.success)         throw new Error("استجابة جدول الامتحانات غير صالحة.");
         setExams(parsed.data.exams);
       } catch (error) {
         console.error("Unable to load exams.", error);
-        setErrorMessage("Unable to load the exam schedule.");
+        setErrorMessage("تعذر تحميل جدول الامتحانات.");
       } finally {
         setLoading(false);
       }
@@ -41,26 +41,26 @@ export function ExamCenter() {
   return (
     <div className="page-stack">
       <section className="page-intro">
-        <span className="eyebrow">IMPORTANT DATES</span>
-        <h1>Exam Schedule</h1>
-        <p>Official exams, quizzes, and assignment deadlines published by administrators.</p>
+        <span className="eyebrow">مواعيد مهمة</span>
+        <h1>جدول الامتحانات</h1>
+        <p>الامتحانات والاختبارات والتكليفات المنشورة رسميًا من الإدارة.</p>
       </section>
       {loading ? (
-        <section className="surface-card section-empty-card">Loading exam schedule…</section>
+        <section className="surface-card section-empty-card">جارٍ تحميل جدول الامتحانات…</section>
       ) : errorMessage ? (
         <section className="surface-card section-empty-card">
-          <h2>Schedule unavailable</h2><p>{errorMessage}</p>
+          <h2>الجدول غير متاح</h2><p>{errorMessage}</p>
         </section>
       ) : exams.length === 0 ? (
         <section className="surface-card section-empty-card">
-          <h2>No official dates published</h2>
-          <p>Official exam dates have not been added. No dates are assumed or generated.</p>
+          <h2>لم تُنشر مواعيد رسمية</h2>
+          <p>لم تتم إضافة مواعيد الامتحانات الرسمية. لا توجد مواعيد افتراضية.</p>
         </section>
       ) : (
         <>
           <section className="surface-card exam-list-card">
             <div className="card-heading">
-              <div><span className="eyebrow">OFFICIAL SCHEDULE</span><h2>Upcoming and published exams</h2></div>
+              <div><span className="eyebrow">الجدول الرسمي</span><h2>الامتحانات القادمة والمنشورة</h2></div>
               <span className="content-count">{exams.length}</span>
             </div>
             <div className="exam-list">

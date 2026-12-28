@@ -12,7 +12,10 @@ const forgotSchema = z.object({
 
 export async function POST(request: Request) {
   const forwardedFor = (await headers()).get("x-forwarded-for");
-  const limiter = consumeRateLimit(`forgot:${forwardedFor || "unknown"}`, 5, 60 * 60 * 1000);
+  const limiter = await consumeRateLimit(`forgot:${forwardedFor || "unknown"}`, 5, 60 * 60 * 1000);
+  if (limiter.unavailable) {
+    return NextResponse.json({ error: "خدمة الحماية غير متاحة مؤقتًا. حاول لاحقًا." }, { status: 503 });
+  }
   if (!limiter.allowed) {
     return NextResponse.json(
       { error: "تجاوزت عدد طلبات الاستعادة المسموح بها مؤقتًا." },

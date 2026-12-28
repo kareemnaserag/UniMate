@@ -12,8 +12,9 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   ChevronDown,
-  CircleHelp,
   ClipboardList,
+  Cpu,
+  FileText,
   LayoutDashboard,
   LibraryBig,
   LogIn,
@@ -24,10 +25,10 @@ import {
   ShieldCheck,
   Sun,
   UsersRound,
-  Cpu,
-  Zap,
+  Video,
   Wrench,
   Trophy,
+  Zap,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -35,26 +36,14 @@ import type { LucideIcon } from "lucide-react";
 type Language = "en" | "ar";
 type Theme = "light" | "dark";
 type CurrentUser = { id: string; name: string; email: string; roles: string[] };
-type NavigationKey =
-  | "dashboard"
-  | "courses"
-  | "planner"
-  | "exams"
-  | "calendar"
-  | "questions"
-  | "flashcards"
-  | "resources"
-  | "progress"
-  | "community"
-  | "announcements"
-  | "cs-tools"
-  | "algorithms"
-  | "electronics"
-  | "playground"
-  | "gamification"
-  | "assistant";
+type NavigationGroup = {
+  id: string;
+  title: string;
+  icon: LucideIcon;
+  items: { href: string; label: string; icon: LucideIcon }[];
+};
 
-const LocaleContext = createContext<Language>("en");
+const LocaleContext = createContext<Language>("ar");
 const currentUserResponseSchema = z.object({
   user: z.object({
     id: z.string(),
@@ -68,111 +57,100 @@ export function useLocale() {
   return useContext(LocaleContext);
 }
 
-const translations = {
-  en: {
-    dashboard: "Dashboard",
-    courses: "My Courses",
-    planner: "Study Planner",
-    exams: "Exam Schedule",
-    calendar: "Academic Calendar",
-    questions: "Question Bank",
-    flashcards: "Flashcards",
-    resources: "Learning Resources",
-    progress: "My Progress",
-    community: "Student Community",
-    announcements: "Announcements",
-    "cs-tools": "CS Tools",
-    algorithms: "Algorithm Visualizer",
-    electronics: "Electronics Lab",
-    playground: "Programming Playground",
-    gamification: "Achievements & Leaderboard",
-    assistant: "Study Assistant",
-    settings: "Settings",
-    learning: "LEARNING",
-    campus: "CAMPUS",
-    workspace: "YOUR WORKSPACE",
-    semester: "Semester 1",
-    search: "Search your courses...",
-    themeLight: "Light mode",
-    themeDark: "Dark mode",
-    language: "العربية",
-    menu: "Open navigation",
-    close: "Close navigation",
-    help: "Help & support",
-    noAccount: "Guest student",
-    signIn: "Sign in",
-    signOut: "Sign out",
-    admin: "Admin dashboard",
-  },
-  ar: {
-    dashboard: "لوحة التحكم",
-    courses: "مقرراتي",
-    planner: "مخطط الدراسة",
-    exams: "جدول الامتحانات",
-    calendar: "التقويم الأكاديمي",
-    questions: "بنك الأسئلة",
-    flashcards: "البطاقات التعليمية",
-    resources: "مصادر التعلم",
-    progress: "تقدمي",
-    community: "مجتمع الطلاب",
-    announcements: "الإعلانات",
-    "cs-tools": "أدوات علوم الحاسب",
-    algorithms: "تصوّر الخوارزميات",
-    electronics: "مختبر الإلكترونيات",
-    playground: "مختبر البرمجة",
-    gamification: "الإنجازات والترتيب",
-    assistant: "المساعد الدراسي",
-    settings: "الإعدادات",
-    learning: "التعلم",
-    campus: "الحرم الجامعي",
-    workspace: "مساحة الطالب",
-    semester: "الفصل الدراسي الأول",
-    search: "ابحث في مقرراتك...",
-    themeLight: "الوضع الفاتح",
-    themeDark: "الوضع الداكن",
-    language: "English",
-    menu: "فتح القائمة",
-    close: "إغلاق القائمة",
-    help: "المساعدة والدعم",
-    noAccount: "طالب زائر",
-    signIn: "تسجيل الدخول",
-    signOut: "تسجيل الخروج",
-    admin: "لوحة الإدارة",
-  },
-} as const;
-
-const navigation: {
-  group: "learning" | "campus";
-  items: { href: string; key: NavigationKey; icon: LucideIcon }[];
-}[] = [
+const studentNavigation: NavigationGroup[] = [
   {
-    group: "learning",
+    id: "learning",
+    title: "التعلم",
+    icon: BookOpen,
     items: [
-      { href: "/", key: "dashboard", icon: LayoutDashboard },
-      { href: "/courses", key: "courses", icon: BookOpen },
-      { href: "/planner", key: "planner", icon: ClipboardList },
-      { href: "/exams", key: "exams", icon: CalendarDays },
-      { href: "/academic-calendar", key: "calendar", icon: CalendarDays },
-      { href: "/question-bank", key: "questions", icon: Brain },
-      { href: "/flashcards", key: "flashcards", icon: Brain },
-      { href: "/resources", key: "resources", icon: LibraryBig },
-      { href: "/cs-tools", key: "cs-tools", icon: Wrench },
-      { href: "/algorithms", key: "algorithms", icon: Cpu },
-      { href: "/electronics", key: "electronics", icon: Zap },
-      { href: "/playground", key: "playground", icon: Wrench },
-      { href: "/progress", key: "progress", icon: ChartNoAxesCombined },
-      { href: "/gamification", key: "gamification", icon: Trophy },
-      { href: "/assistant", key: "assistant", icon: Brain },
+      { href: "/", label: "الرئيسية", icon: LayoutDashboard },
+      { href: "/courses", label: "موادي الدراسية", icon: BookOpen },
+      { href: "/lectures", label: "المحاضرات", icon: FileText },
+      { href: "/summaries", label: "الملخصات", icon: BookOpenCheck },
+      { href: "/videos", label: "الفيديوهات", icon: Video },
+      { href: "/assistant", label: "المساعد الدراسي", icon: Brain },
     ],
   },
   {
-    group: "campus",
+    id: "training",
+    title: "التدريب",
+    icon: Brain,
     items: [
-      { href: "/community", key: "community", icon: UsersRound },
-      { href: "/announcements", key: "announcements", icon: Bell },
+      { href: "/question-bank", label: "الاختبارات وبنك الأسئلة", icon: ClipboardList },
+      { href: "/flashcards", label: "البطاقات التعليمية", icon: BookOpenCheck },
+      { href: "/gamification", label: "الإنجازات والترتيب", icon: Trophy },
+    ],
+  },
+  {
+    id: "organization",
+    title: "التنظيم",
+    icon: CalendarDays,
+    items: [
+      { href: "/planner", label: "خطة المذاكرة", icon: ClipboardList },
+      { href: "/exams", label: "جدول الامتحانات", icon: CalendarDays },
+      { href: "/academic-calendar", label: "التقويم الدراسي", icon: CalendarDays },
+      { href: "/progress", label: "تقدمي الدراسي", icon: ChartNoAxesCombined },
+    ],
+  },
+  {
+    id: "tools",
+    title: "أدوات الحاسبات",
+    icon: Wrench,
+    items: [
+      { href: "/playground", label: "محرر الأكواد", icon: FileText },
+      { href: "/electronics", label: "معمل الإلكترونيات", icon: Zap },
+      { href: "/cs-tools", label: "أدوات الحاسبات", icon: Wrench },
+      { href: "/algorithms", label: "تصوّر الخوارزميات", icon: Cpu },
+    ],
+  },
+  {
+    id: "community",
+    title: "المجتمع والمصادر",
+    icon: UsersRound,
+    items: [
+      { href: "/community", label: "مجتمع الطلاب", icon: UsersRound },
+      { href: "/resources", label: "المكتبة التعليمية", icon: LibraryBig },
+      { href: "/announcements", label: "الإعلانات والتنبيهات", icon: Bell },
+    ],
+  },
+  {
+    id: "account",
+    title: "الحساب",
+    icon: Settings,
+    items: [
+      { href: "/profile", label: "الملف الشخصي", icon: UsersRound },
+      { href: "/settings", label: "الإعدادات", icon: Settings },
     ],
   },
 ];
+
+const adminNavigation: NavigationGroup[] = [
+  {
+    id: "administration",
+    title: "إدارة المنصة",
+    icon: ShieldCheck,
+    items: [
+      { href: "/admin", label: "نظرة عامة", icon: LayoutDashboard },
+      { href: "/admin/content", label: "إدارة المقررات والمحتوى", icon: BookOpen },
+      { href: "/admin/users", label: "إدارة الطلاب", icon: UsersRound },
+    ],
+  },
+  {
+    id: "account",
+    title: "الحساب",
+    icon: Settings,
+    items: [
+      { href: "/profile", label: "الملف الشخصي", icon: UsersRound },
+      { href: "/settings", label: "الإعدادات", icon: Settings },
+    ],
+  },
+];
+
+function pathIsActive(pathname: string, href: string) {
+  if (href === "/") return pathname === "/";
+  if (href === "/courses") return pathname === "/courses" || pathname.startsWith("/subjects/");
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export function UnimateShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -180,32 +158,24 @@ export function UnimateShell({ children }: { children: React.ReactNode }) {
   const language: Language = "ar";
   const [theme, setTheme] = useState<Theme>("light");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ learning: true });
   const [profile, setProfile] = useState<CurrentUser | null>(null);
   const [profileError, setProfileError] = useState("");
-  const text = translations[language];
-  const activeNavigationItem = navigation
-    .flatMap((section) => section.items)
-    .find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
-  const activeSection = pathname === "/"
-    ? text.dashboard
+  const isAuthRoute = ["/login", "/register", "/forgot-password", "/reset-password"].includes(pathname);
+  const isAdminArea = pathname.startsWith("/admin");
+  const navigation = isAdminArea ? adminNavigation : studentNavigation;
+  const activeGroup = navigation.find((group) => group.items.some((item) => pathIsActive(pathname, item.href)));
+  const activeItem = activeGroup?.items.find((item) => pathIsActive(pathname, item.href));
+  const activeTitle = isAuthRoute
+    ? pathname === "/register" ? "إنشاء حساب" : pathname === "/forgot-password" ? "استعادة كلمة المرور" : "تسجيل الدخول"
     : pathname.startsWith("/subjects/")
-      ? text.courses
-      : pathname === "/register"
-        ? "إنشاء حساب"
-        : pathname === "/login" || pathname === "/forgot-password" || pathname === "/reset-password"
-          ? "تسجيل الدخول"
-          : pathname === "/profile"
-            ? "الملف الشخصي"
-            : pathname === "/admin/users"
-              ? "إدارة الطلاب"
-      : activeNavigationItem
-        ? text[activeNavigationItem.key]
-        : text.settings;
+      ? "موادي الدراسية"
+      : activeItem?.label ?? (isAdminArea ? "إدارة المنصة" : "UniMate");
 
   useEffect(() => {
-    document.documentElement.lang = language;
-    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
-  }, [language]);
+    document.documentElement.lang = "ar";
+    document.documentElement.dir = "rtl";
+  }, []);
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("unimate-theme");
@@ -220,11 +190,12 @@ export function UnimateShell({ children }: { children: React.ReactNode }) {
   }, [theme]);
 
   useEffect(() => {
+    if (isAuthRoute) return;
     let active = true;
 
     async function loadCurrentUser() {
       try {
-        const response = await fetch("/api/auth/me");
+        const response = await fetch("/api/auth/me", { cache: "no-store" });
         if (!response.ok) throw new Error(`Session lookup failed (${response.status}).`);
         const payload: unknown = await response.json();
         const parsed = currentUserResponseSchema.safeParse(payload);
@@ -235,13 +206,22 @@ export function UnimateShell({ children }: { children: React.ReactNode }) {
         }
       } catch (error) {
         console.error("Unable to load the current user session.", error);
-        if (active) setProfileError(language === "ar" ? "تعذر تحميل الجلسة" : "Session unavailable");
+        if (active) setProfileError("تعذر تحميل الجلسة.");
       }
     }
 
     void loadCurrentUser();
     return () => { active = false; };
-  }, [language, pathname]);
+  }, [isAuthRoute, pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
 
   async function signOut() {
     try {
@@ -253,172 +233,172 @@ export function UnimateShell({ children }: { children: React.ReactNode }) {
       router.refresh();
     } catch (error) {
       console.error("Unable to sign out.", error);
-      setProfileError(language === "ar" ? "تعذر تسجيل الخروج" : "Unable to sign out");
+      setProfileError("تعذر تسجيل الخروج.");
     }
   }
 
+  function toggleTheme() {
+    setTheme((current) => current === "light" ? "dark" : "light");
+  }
+
   return (
-    <div className="unimate" data-theme={theme} dir={language === "ar" ? "rtl" : "ltr"}>
-      <a className="skip-link" href="#main-content">
-        {language === "ar" ? "انتقل إلى المحتوى" : "Skip to content"}
-      </a>
-      <button
-        aria-label={menuOpen ? text.close : text.menu}
-        className={`mobile-scrim${menuOpen ? " is-visible" : ""}`}
-        onClick={() => setMenuOpen(false)}
-        tabIndex={menuOpen ? 0 : -1}
-      />
-      <aside className={`sidebar${menuOpen ? " sidebar-open" : ""}`}>
-        <Link className="brand" href="/" onClick={() => setMenuOpen(false)}>
-          <span className="brand-mark"><BookOpenCheck size={21} /></span>
-          <span className="brand-name">UniMate<span>.</span></span>
-        </Link>
+    <div
+      className={`unimate${isAuthRoute ? " unimate-auth" : ""}${isAdminArea ? " unimate-admin" : ""}`}
+      data-theme={theme}
+      dir="rtl"
+    >
+      <a className="skip-link" href="#main-content">انتقل إلى المحتوى</a>
+      {!isAuthRoute && (
+        <>
+          <button
+            aria-label="إغلاق القائمة"
+            className={`mobile-scrim${menuOpen ? " is-visible" : ""}`}
+            onClick={() => setMenuOpen(false)}
+            tabIndex={menuOpen ? 0 : -1}
+            type="button"
+          />
+          <aside className={`sidebar${menuOpen ? " sidebar-open" : ""}`}>
+            <Link className="brand" href="/" onClick={() => setMenuOpen(false)}>
+              <span className="brand-mark"><BookOpenCheck size={20} /></span>
+              <span className="brand-name">UniMate<span>.</span></span>
+            </Link>
 
-        <div className="semester-switcher">
-          <span className="semester-icon"><BookOpen size={16} /></span>
-          <span className="semester-copy">
-            <span>{text.semester}</span>
-            <small>السنة الأولى</small>
-          </span>
-          <ChevronDown size={15} className="semester-chevron" />
-        </div>
+            <div className={`workspace-label${isAdminArea ? " workspace-label-admin" : ""}`}>
+              {isAdminArea ? <ShieldCheck size={16} /> : <BookOpen size={16} />}
+              <span>{isAdminArea ? "مساحة الإدارة" : "السنة الأولى · الفصل الأول"}</span>
+            </div>
 
-        <nav className="side-nav" aria-label="التنقل الرئيسي">
-          {navigation.map((section) => (
-            <div className="nav-section" key={section.group}>
-              <p className="nav-group-label">{text[section.group]}</p>
-              {section.items.map(({ href, key, icon: Icon }) => {
-                const active =
-                  href === "/"
-                    ? pathname === "/"
-                    : href === "/courses"
-                      ? pathname === "/courses" || pathname.startsWith("/subjects/")
-                      : pathname === href || pathname.startsWith(`${href}/`);
+            <nav className="side-nav" aria-label="التنقل الرئيسي">
+              {navigation.map((group) => {
+                const GroupIcon = group.icon;
+                const expanded = Boolean(openGroups[group.id]);
+                const groupId = `navigation-${group.id}`;
                 return (
-                  <Link
-                    className={`nav-link${active ? " nav-link-active" : ""}`}
-                    href={href}
-                    key={href}
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
-                    <span>{text[key]}</span>
-                    {active && <span className="active-marker" />}
-                  </Link>
+                  <section className="navigation-group" key={group.id}>
+                    <button
+                      aria-controls={groupId}
+                      aria-expanded={expanded}
+                      className={`navigation-toggle${activeGroup?.id === group.id ? " navigation-toggle-active" : ""}`}
+                      onClick={() => setOpenGroups((current) => ({ ...current, [group.id]: !current[group.id] }))}
+                      type="button"
+                    >
+                      <GroupIcon size={16} />
+                      <span>{group.title}</span>
+                      <ChevronDown className={expanded ? "navigation-chevron expanded" : "navigation-chevron"} size={15} />
+                    </button>
+                    {expanded && (
+                      <div className="nav-group-items" id={groupId}>
+                        {group.items.map(({ href, label, icon: Icon }) => {
+                          const active = pathIsActive(pathname, href);
+                          return (
+                            <Link
+                              aria-current={active ? "page" : undefined}
+                              className={`nav-link${active ? " nav-link-active" : ""}`}
+                              href={href}
+                              key={href}
+                              onClick={() => setMenuOpen(false)}
+                            >
+                              <Icon size={17} strokeWidth={active ? 2 : 1.8} />
+                              <span>{label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
                 );
               })}
-            </div>
-          ))}
-        </nav>
+            </nav>
 
-        <div className="sidebar-bottom">
-          <div className="sidebar-tip">
-            <span className="tip-icon"><CircleHelp size={17} /></span>
-            <div><strong>{text.help}</strong><span>UniMate · السنة الأولى</span></div>
-          </div>
-          <Link
-            className={`nav-link settings-link${pathname === "/settings" ? " nav-link-active" : ""}`}
-            href="/settings"
-            onClick={() => setMenuOpen(false)}
-          >
-            <Settings size={18} />
-            <span>{text.settings}</span>
-          </Link>
-          {profile && (
-            <Link
-              className={`nav-link settings-link${pathname === "/profile" ? " nav-link-active" : ""}`}
-              href="/profile"
-              onClick={() => setMenuOpen(false)}
-            >
-              <UsersRound size={18} />
-              <span>الملف الشخصي</span>
-            </Link>
-          )}
-          {(profile?.roles.includes("ADMIN") || profile?.roles.includes("SUPER_ADMIN")) && (
-            <>
-              <Link
-                className={`nav-link settings-link${pathname === "/admin" ? " nav-link-active" : ""}`}
-                href="/admin"
-                onClick={() => setMenuOpen(false)}
-              >
-                <ShieldCheck size={18} />
-                <span>{text.admin}</span>
-              </Link>
-              <Link
-                className={`nav-link settings-link${pathname === "/admin/users" ? " nav-link-active" : ""}`}
-                href="/admin/users"
-                onClick={() => setMenuOpen(false)}
-              >
-                <UsersRound size={18} />
-                <span>إدارة الطلاب</span>
-              </Link>
-              <Link
-                className={`nav-link settings-link${pathname === "/admin/content" ? " nav-link-active" : ""}`}
-                href="/admin/content"
-                onClick={() => setMenuOpen(false)}
-              >
-                <BookOpen size={18} />
-                <span>إدارة المحتوى</span>
-              </Link>
-            </>
-          )}
-          <div className="profile-row">
-            <span className="profile-avatar">U</span>
-            <span className="profile-copy">
-              <strong>{profile?.name ?? text.noAccount}</strong>
-              <small>{profile?.email ?? text.semester}</small>
-            </span>
-            {profile ? (
-              <button
-                aria-label={text.signOut}
-                className="profile-action"
-                onClick={signOut}
-                title={text.signOut}
-                type="button"
-              >
-                <LogOut size={15} />
-              </button>
-            ) : (
-              <Link aria-label={text.signIn} className="profile-action" href="/login" title={text.signIn}>
-                <LogIn size={15} />
-              </Link>
-            )}
-          </div>
-          {profileError && <span className="profile-error" role="alert">{profileError}</span>}
-        </div>
-      </aside>
+            <div className="sidebar-bottom">
+              {isAdminArea && (
+                <Link className="return-to-student" href="/" onClick={() => setMenuOpen(false)}>
+                  <BookOpen size={16} />
+                  <span>العودة إلى مساحة الطالب</span>
+                </Link>
+              )}
+              <div className="profile-row">
+                <span className="profile-avatar">{profile?.name.trim().charAt(0) || "ط"}</span>
+                <span className="profile-copy">
+                  <strong>{profile?.name ?? "طالب زائر"}</strong>
+                  <small>{profile?.email ?? "الفصل الدراسي الأول"}</small>
+                </span>
+                {profile ? (
+                  <button
+                    aria-label="تسجيل الخروج"
+                    className="profile-action"
+                    onClick={signOut}
+                    title="تسجيل الخروج"
+                    type="button"
+                  >
+                    <LogOut size={16} />
+                  </button>
+                ) : (
+                  <Link aria-label="تسجيل الدخول" className="profile-action" href="/login" title="تسجيل الدخول">
+                    <LogIn size={16} />
+                  </Link>
+                )}
+              </div>
+              {profileError && <span className="profile-error" role="alert">{profileError}</span>}
+            </div>
+          </aside>
+        </>
+      )}
 
       <div className="main-column">
-        <header className="topbar">
+        <header className={`topbar${isAuthRoute ? " auth-topbar" : ""}`}>
           <div className="topbar-left">
-            <button
-              aria-label={menuOpen ? text.close : text.menu}
-              className="mobile-menu-button"
-              onClick={() => setMenuOpen(!menuOpen)}
-              type="button"
-            >
-              {menuOpen ? <X size={21} /> : <Menu size={21} />}
-            </button>
-            <div className="breadcrumb">
-              <span>UniMate</span><span className="breadcrumb-slash">/</span><strong>{activeSection}</strong>
-            </div>
+            {isAuthRoute ? (
+              <Link className="brand auth-brand" href="/">
+                <span className="brand-mark"><BookOpenCheck size={20} /></span>
+                <span className="brand-name">UniMate<span>.</span></span>
+              </Link>
+            ) : (
+              <>
+                <button
+                  aria-expanded={menuOpen}
+                  aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"}
+                  className="mobile-menu-button"
+                  onClick={() => setMenuOpen((current) => !current)}
+                  type="button"
+                >
+                  {menuOpen ? <X size={20} /> : <Menu size={20} />}
+                </button>
+                <div className="breadcrumb">
+                  <span>{isAdminArea ? "الإدارة" : "UniMate"}</span>
+                  <span className="breadcrumb-slash">/</span>
+                  <strong>{activeTitle}</strong>
+                </div>
+              </>
+            )}
           </div>
           <div className="topbar-actions">
-            <span className="semester-chip"><span />{text.semester}</span>
-            <span className="topbar-divider" />
+            {!isAuthRoute && (
+              <Link aria-label="الإشعارات" className="icon-button notification-link" href="/announcements" title="الإشعارات">
+                <Bell size={18} />
+              </Link>
+            )}
             <button
-              aria-label={theme === "light" ? text.themeDark : text.themeLight}
+              aria-label={theme === "light" ? "تفعيل الوضع الداكن" : "تفعيل الوضع الفاتح"}
               className="icon-button"
-              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-              title={theme === "light" ? text.themeDark : text.themeLight}
+              onClick={toggleTheme}
+              title={theme === "light" ? "الوضع الداكن" : "الوضع الفاتح"}
               type="button"
             >
               {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
             </button>
-            <span className="topbar-avatar" aria-label={text.noAccount}>U</span>
+            {!isAuthRoute && (
+              <Link
+                aria-label={profile ? "الملف الشخصي" : "تسجيل الدخول"}
+                className="topbar-avatar"
+                href={profile ? "/profile" : "/login"}
+              >
+                {profile?.name.trim().charAt(0) || "ط"}
+              </Link>
+            )}
           </div>
         </header>
-        <main className="main-content" id="main-content">
+        <main className={`main-content${isAuthRoute ? " auth-main-content" : ""}`} id="main-content">
           <LocaleContext.Provider value={language}>{children}</LocaleContext.Provider>
         </main>
       </div>

@@ -19,7 +19,10 @@ const registrationSchema = z.object({
 
 export async function POST(request: Request) {
   const forwardedFor = (await headers()).get("x-forwarded-for");
-  const limiter = consumeRateLimit(`register:${forwardedFor || "unknown"}`, 5, 60 * 60 * 1000);
+  const limiter = await consumeRateLimit(`register:${forwardedFor || "unknown"}`, 5, 60 * 60 * 1000);
+  if (limiter.unavailable) {
+    return NextResponse.json({ error: "خدمة الحماية غير متاحة مؤقتًا. حاول لاحقًا." }, { status: 503 });
+  }
   if (!limiter.allowed) {
     return NextResponse.json(
       { error: "تجاوزت عدد طلبات التسجيل المسموح بها مؤقتًا." },
@@ -68,7 +71,19 @@ export async function POST(request: Request) {
     }, { status: 201 });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      return NextResponse.json({ error: "An account with that email already exists." }, { status: 409 });
+      const target = error.meta?.target;
+      const fields = Array.isArray(target)
+        ? target.filter((field): field is string => typeof field === "string")
+        : typeof target === "string"
+          ? [target]
+          : [];
+      const normalizedFields = fields.map((field) => field.toLowerCase().replace(/[^a-z]/g, ""));
+      const errorMessage = normalizedFields.some((field) => field.includes("email"))
+        ? "هذا البريد الإلكتروني مسجل بالفعل. سجّل الدخول بدلًا من إنشاء حساب جديد."
+        : normalizedFields.some((field) => field.includes("studentid"))
+          ? "هذا الرقم الجامعي مسجل بالفعل. تحقق من الرقم أو تواصل مع إدارة المنصة."
+          : "بيانات التسجيل مستخدمة بالفعل. تحقق من البريد الإلكتروني والرقم الجامعي.";
+      return NextResponse.json({ error: errorMessage }, { status: 409 });
     }
     throw error;
   }

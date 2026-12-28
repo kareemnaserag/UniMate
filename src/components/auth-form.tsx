@@ -43,7 +43,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           "error" in result &&
           typeof result.error === "string"
             ? result.error
-            : "Unable to authenticate. Please try again.";
+            : "تعذر إتمام العملية. حاول مرة أخرى.";
         setErrorMessage(message);
         return;
       }
@@ -58,7 +58,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       router.refresh();
     } catch (error) {
       console.error("Authentication request failed.", error);
-      setErrorMessage("Unable to reach UniMate. Check your connection and try again.");
+      setErrorMessage("تعذر الاتصال بـ UniMate. تحقق من اتصالك وحاول مرة أخرى.");
     } finally {
       setPending(false);
     }
@@ -84,7 +84,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
               </label>
               <label>
                 <span>الرقم الجامعي</span>
-                <input maxLength={30} name="studentId" pattern="[A-Za-z0-9_-]+" required />
+                <input
+                  maxLength={30}
+                  minLength={3}
+                  name="studentId"
+                  pattern="[A-Za-z0-9_-]+"
+                  required
+                  title="استخدم 3 إلى 30 حرفًا أو رقمًا إنجليزيًا، أو شرطة سفلية أو واصلة."
+                />
               </label>
               <label>
                 <span>السنة الأكاديمية</span>

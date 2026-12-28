@@ -15,7 +15,10 @@ const loginSchema = z.object({
 
 export async function POST(request: Request) {
   const forwardedFor = (await headers()).get("x-forwarded-for");
-  const limiter = consumeRateLimit(`login:${forwardedFor || "unknown"}`, 10, 15 * 60 * 1000);
+  const limiter = await consumeRateLimit(`login:${forwardedFor || "unknown"}`, 10, 15 * 60 * 1000);
+  if (limiter.unavailable) {
+    return NextResponse.json({ error: "خدمة الحماية غير متاحة مؤقتًا. حاول لاحقًا." }, { status: 503 });
+  }
   if (!limiter.allowed) {
     return NextResponse.json(
       { error: "عدد محاولات الدخول كبير جدًا. حاول لاحقًا." },

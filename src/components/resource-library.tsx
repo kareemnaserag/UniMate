@@ -29,13 +29,13 @@ export function ResourceLibrary() {
       try {
         const response = await fetch("/api/resources", { cache: "no-store" });
         const payload: unknown = await response.json();
-        if (!response.ok) throw new Error("Unable to load resources.");
+        if (!response.ok) throw new Error("تعذر تحميل المصادر.");
         const parsed = responseSchema.safeParse(payload);
-        if (!parsed.success) throw new Error("Invalid resource response.");
+        if (!parsed.success) throw new Error("استجابة المكتبة غير صالحة.");
         setResources(parsed.data.resources);
       } catch (error) {
         console.error("Unable to load resources.", error);
-        setErrorMessage("Unable to load the resource library.");
+        setErrorMessage("تعذر تحميل المكتبة التعليمية.");
       } finally {
         setLoading(false);
       }
@@ -46,20 +46,20 @@ export function ResourceLibrary() {
   return (
     <div className="page-stack">
       <section className="page-intro">
-        <span className="eyebrow">CURATED FOR YOU</span>
-        <h1>Learning Resources</h1>
-        <p>Browse administrator-verified learning links and materials by subject.</p>
+        <span className="eyebrow">مصادر مختارة</span>
+        <h1>المكتبة التعليمية</h1>
+        <p>تصفح الروابط والمواد المعتمدة من الإدارة حسب المقرر.</p>
       </section>
       {loading ? (
-        <section className="surface-card section-empty-card">Loading verified resources…</section>
+        <section className="surface-card section-empty-card">جارٍ تحميل المصادر المعتمدة…</section>
       ) : errorMessage ? (
         <section className="surface-card section-empty-card">
-          <h2>Resources unavailable</h2><p>{errorMessage}</p>
+          <h2>المكتبة غير متاحة</h2><p>{errorMessage}</p>
         </section>
       ) : resources.length === 0 ? (
         <section className="surface-card section-empty-card">
-          <h2>No verified resources yet</h2>
-          <p>Only links reviewed and added by an administrator will be listed here.</p>
+          <h2>لا توجد مصادر معتمدة بعد</h2>
+          <p>ستُعرض هنا فقط الروابط والمواد التي راجعها وأضافها المدير.</p>
         </section>
       ) : (
         <section className="resource-grid">
@@ -70,7 +70,7 @@ export function ResourceLibrary() {
               {resource.description && <p>{resource.description}</p>}
               <div className="resource-meta">
                 <span>{resource.subject?.name || "General"}{resource.topic ? ` · ${resource.topic}` : ""}</span>
-                <a href={resource.url} rel="noopener noreferrer" target="_blank">Open resource</a>
+                <a href={resource.url} rel="noopener noreferrer" target="_blank">فتح المورد</a>
               </div>
               <div className="resource-actions">
                 <button

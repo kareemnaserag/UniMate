@@ -5,11 +5,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "UniMate — Your first-year study companion",
+    default: "UniMate — مساحة دراستك الجامعية",
     template: "%s | UniMate",
   },
   description:
-    "A focused study space for first-year Computer Science students.",
+    "منصة دراسية للسنة الأولى في كلية الحاسبات والمعلومات.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

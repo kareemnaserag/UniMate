@@ -1,27 +1,58 @@
-type RateBucket = {
-  count: number;
-  resetAt: number;
-};
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
 
-const buckets = new Map<string, RateBucket>();
+type RateLimitResult =
+  | { allowed: true; retryAfterSeconds: 0; unavailable?: false }
+  | { allowed: false; retryAfterSeconds: number; unavailable?: false }
+  | { allowed: false; retryAfterSeconds: 0; unavailable: true };
 
-export function consumeRateLimit(
+const limiters = new Map<string, Ratelimit>();
+let redis: Redis | undefined;
+
+function getRedis() {
+  if (redis) return redis;
+
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) throw new Error("Upstash Redis is not configured.");
+
+  redis = new Redis({ url, token });
+  return redis;
+}
+
+function getLimiter(limit: number, windowMs: number) {
+  const key = `${limit}:${windowMs}`;
+  const existing = limiters.get(key);
+  if (existing) return existing;
+
+  const window: `${number} h` | `${number} m` = windowMs % 3_600_000 === 0
+    ? `${windowMs / 3_600_000} h`
+    : `${windowMs / 60_000} m`;
+  const limiter = new Ratelimit({
+    redis: getRedis(),
+    limiter: Ratelimit.slidingWindow(limit, window),
+    prefix: `unimate:rate-limit:${key}`,
+  });
+  limiters.set(key, limiter);
+  return limiter;
+}
+
+export async function consumeRateLimit(
   key: string,
   limit: number,
   windowMs: number,
-): { allowed: boolean; retryAfterSeconds: number } {
-  const now = Date.now();
-  const bucket = buckets.get(key);
-  if (!bucket || bucket.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    return { allowed: true, retryAfterSeconds: 0 };
+): Promise<RateLimitResult> {
+  try {
+    const result = await getLimiter(limit, windowMs).limit(key);
+    return result.success
+      ? { allowed: true, retryAfterSeconds: 0 }
+      : {
+          allowed: false,
+          retryAfterSeconds: Math.max(1, Math.ceil((result.reset - Date.now()) / 1000)),
+        };
+  } catch {
+    // Fail closed without logging connection details, identifiers, or credentials.
+    console.error("Rate limiting service is unavailable.");
+    return { allowed: false, retryAfterSeconds: 0, unavailable: true };
   }
-  if (bucket.count >= limit) {
-    return {
-      allowed: false,
-      retryAfterSeconds: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)),
-    };
-  }
-  bucket.count++;
-  return { allowed: true, retryAfterSeconds: 0 };
 }

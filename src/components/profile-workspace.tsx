@@ -99,7 +99,7 @@ export function ProfileWorkspace() {
           <form className="admin-form" onSubmit={save}>
             <label><span>الاسم الكامل</span><input name="name" defaultValue={profile.name} maxLength={80} required /></label>
             <label><span>البريد الجامعي</span><input value={profile.email} readOnly /></label>
-            <label><span>الرقم الجامعي</span><input name="studentId" defaultValue={profile.studentId ?? ""} pattern="[A-Za-z0-9_-]+" maxLength={30} /></label>
+            <label><span>الرقم الجامعي</span><input name="studentId" defaultValue={profile.studentId ?? ""} maxLength={30} /></label>
             <label>
               <span>السنة الأكاديمية</span>
               <select name="academicYear" defaultValue={profile.academicYear?.toString() ?? "1"}>

@@ -7,6 +7,9 @@ import type { SectionKey } from "@/components/section-content";
 const sections: SectionKey[] = [
   "planner",
   "exams",
+  "lectures",
+  "summaries",
+  "videos",
   "question-bank",
   "resources",
   "progress",

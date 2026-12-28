@@ -215,7 +215,7 @@ export function CourseContentManager() {
           <form className="admin-form" onSubmit={createLecture}>
             <label><span>الفصل</span><select value={chapterId} onChange={(event) => setChapterId(event.target.value)} required>{chapters.map((chapter) => <option key={chapter.id} value={chapter.id}>{chapter.title}</option>)}</select></label>
             <label><span>عنوان المحاضرة</span><input value={lectureTitle} onChange={(event) => setLectureTitle(event.target.value)} maxLength={160} required /></label>
-            <label><span>الاسم المختصر في الرابط</span><input value={lectureSlug} onChange={(event) => setLectureSlug(event.target.value.toLowerCase())} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxLength={180} required /></label>
+            <label><span>الاسم المختصر في الرابط</span><input value={lectureSlug} onChange={(event) => setLectureSlug(event.target.value.toLowerCase())} maxLength={180} required /></label>
             <label><span>الحالة</span><select value={lectureStatus} onChange={(event) => setLectureStatus(event.target.value)}><option value="DRAFT">مسودة</option><option value="PUBLISHED">منشورة</option><option value="ARCHIVED">مؤرشفة</option></select></label>
             <button className="primary-button" disabled={!chapterId} type="submit">إنشاء المحاضرة</button>
           </form>

@@ -124,18 +124,18 @@ export function AdminSubjectManager({
       );
       await parseResponse(response, subjectResponseSchema);
       await refreshSubjects();
-      setSuccessMessage(editingId ? "Subject updated." : "Subject created.");
+      setSuccessMessage(editingId ? "تم تعديل المقرر بنجاح." : "تمت إضافة المقرر بنجاح.");
       resetForm();
     } catch (error) {
       console.error("Unable to save subject.", error);
-      setErrorMessage(error instanceof Error ? error.message : "Unable to save subject.");
+      setErrorMessage(error instanceof Error ? error.message : "تعذر حفظ المقرر.");
     } finally {
       setPending(false);
     }
   }
 
   async function deleteSubject(subject: ManagedSubject) {
-    if (!window.confirm(`Delete “${subject.name}” and its associated course content?`)) return;
+    if (!window.confirm(`هل تريد حذف "${subject.name}" وجميع محتوى المقرر المرتبط به؟`)) return;
     setPending(true);
     setErrorMessage("");
     setSuccessMessage("");
@@ -145,10 +145,10 @@ export function AdminSubjectManager({
       await parseResponse(response, successResponseSchema);
       await refreshSubjects();
       if (editingId === subject.id) resetForm();
-      setSuccessMessage("Subject deleted.");
+      setSuccessMessage("تم حذف المقرر.");
     } catch (error) {
       console.error("Unable to delete subject.", error);
-      setErrorMessage(error instanceof Error ? error.message : "Unable to delete subject.");
+      setErrorMessage(error instanceof Error ? error.message : "تعذر حذف المقرر.");
     } finally {
       setPending(false);
     }
@@ -157,22 +157,22 @@ export function AdminSubjectManager({
   return (
     <div className="page-stack">
       <section className="page-intro">
-        <span className="eyebrow">ADMINISTRATION</span>
-        <h1>Admin dashboard</h1>
-        <p>Manage the subject catalog and keep official curriculum details accurate.</p>
+        <span className="eyebrow">إدارة المنصة</span>
+        <h1>لوحة إدارة المقررات</h1>
+        <p>أضف المقررات وحدّث بياناتها ونظّم الفصل الدراسي من مكان واحد.</p>
       </section>
 
       <section className="admin-grid">
         <div className="surface-card admin-form-card">
           <div className="card-heading">
             <div>
-              <span className="eyebrow">SUBJECT CATALOG</span>
-              <h2>{editingId ? "Edit subject" : "Add a subject"}</h2>
+              <span className="eyebrow">فهرس المقررات</span>
+              <h2>{editingId ? "تعديل مادة" : "إضافة مادة"}</h2>
             </div>
           </div>
           <form className="admin-form" onSubmit={saveSubject}>
             <label>
-              <span>Subject name</span>
+              <span>اسم المقرر</span>
               <input
                 maxLength={120}
                 onChange={(event) => updateField("name", event.target.value)}
@@ -181,17 +181,16 @@ export function AdminSubjectManager({
               />
             </label>
             <label>
-              <span>URL slug</span>
+              <span>الاسم المختصر للرابط</span>
               <input
                 maxLength={140}
                 onChange={(event) => updateField("slug", event.target.value)}
-                pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
                 required
                 value={form.slug}
               />
             </label>
             <label>
-              <span>Semester</span>
+              <span>الفصل الدراسي</span>
               <select
                 onChange={(event) => updateField("semesterId", event.target.value)}
                 required
@@ -205,7 +204,7 @@ export function AdminSubjectManager({
               </select>
             </label>
             <label>
-              <span>Display order</span>
+              <span>ترتيب العرض</span>
               <input
                 max={1000}
                 min={0}
@@ -216,7 +215,7 @@ export function AdminSubjectManager({
               />
             </label>
             <label>
-              <span>Description <small>(optional)</small></span>
+              <span>الوصف <small>(اختياري)</small></span>
               <textarea
                 maxLength={2000}
                 onChange={(event) => updateField("description", event.target.value)}
@@ -228,11 +227,11 @@ export function AdminSubjectManager({
             {successMessage && <p className="form-success" role="status">{successMessage}</p>}
             <div className="admin-form-actions">
               <button className="primary-button" disabled={pending || semesters.length === 0} type="submit">
-                {pending ? "Saving…" : editingId ? "Save changes" : "Add subject"}
+                {pending ? "جارٍ الحفظ…" : editingId ? "حفظ التعديلات" : "إضافة مادة"}
               </button>
               {editingId && (
                 <button className="secondary-button" disabled={pending} onClick={resetForm} type="button">
-                  Cancel
+                  إلغاء
                 </button>
               )}
             </div>
@@ -241,11 +240,11 @@ export function AdminSubjectManager({
 
         <section className="surface-card admin-list-card">
           <div className="card-heading">
-            <div><span className="eyebrow">DATABASE CONTENT</span><h2>Subjects</h2></div>
+            <div><span className="eyebrow">المحتوى المسجل</span><h2>المقررات</h2></div>
             <span className="content-count">{subjects.length}</span>
           </div>
           {subjects.length === 0 ? (
-            <div className="admin-empty">No subjects have been added to the database.</div>
+            <div className="admin-empty">لا توجد مقررات مسجلة حاليًا.</div>
           ) : (
             <div className="admin-subject-list">
               {subjects.map((subject) => (
@@ -261,7 +260,7 @@ export function AdminSubjectManager({
                       onClick={() => startEditing(subject)}
                       type="button"
                     >
-                      Edit
+                      تعديل
                     </button>
                     <button
                       className="text-button danger-text"
@@ -269,7 +268,7 @@ export function AdminSubjectManager({
                       onClick={() => deleteSubject(subject)}
                       type="button"
                     >
-                      Delete
+                      حذف
                     </button>
                   </div>
                 </article>

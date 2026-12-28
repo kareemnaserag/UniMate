@@ -4,12 +4,17 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import {
+  ArrowLeft,
   Bell,
   BookOpen,
   CalendarDays,
+  CheckCircle2,
+  ClipboardCheck,
   Clock3,
-  Layers3,
-  Video,
+  FileText,
+  GraduationCap,
+  PlayCircle,
+  Sparkles,
 } from "lucide-react";
 
 const dashboardSchema = z.object({
@@ -38,6 +43,9 @@ const dashboardSchema = z.object({
     name: z.string(),
     status: z.string(),
     enrolledAt: z.string(),
+    publishedLectures: z.number(),
+    completedLectures: z.number(),
+    lectureProgress: z.number(),
   })),
   upcomingExams: z.array(z.object({
     id: z.string(),
@@ -88,6 +96,17 @@ const dashboardSchema = z.object({
 
 type DashboardData = z.infer<typeof dashboardSchema>;
 
+const arabicSubjectNames: Record<string, string> = {
+  "communication-skills": "مهارات الاتصال",
+  electronics: "الإلكترونيات",
+  english: "اللغة الإنجليزية",
+  fundamentals: "أساسيات الحاسب",
+  "human-rights": "حقوق الإنسان",
+  "math-1": "رياضيات 1",
+  "scientific-thinking": "التفكير العلمي",
+  "math-0": "رياضيات 0",
+};
+
 export function StudentDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -123,25 +142,29 @@ export function StudentDashboard() {
 
   if (loading) {
     return (
-      <div className="page-stack">
-        <section className="welcome-panel"><div className="welcome-copy"><h1>جارٍ تحميل لوحة الطالب…</h1></div></section>
+      <div aria-busy="true" aria-label="جارٍ تحميل لوحة الطالب" className="page-stack dashboard-home dashboard-loading">
+        <section className="welcome-panel dashboard-skeleton-hero"><div className="welcome-copy"><span className="dashboard-skeleton-line dashboard-skeleton-short" /><span className="dashboard-skeleton-line dashboard-skeleton-title" /><span className="dashboard-skeleton-line dashboard-skeleton-copy" /></div></section>
+        <div className="dashboard-stat-grid" aria-hidden="true">
+          {[0, 1, 2, 3].map((item) => <div className="dashboard-stat-card dashboard-skeleton-card" key={item}><span /><i /><b /></div>)}
+        </div>
+        <div className="dashboard-skeleton-grid" aria-hidden="true"><div /><div /></div>
       </div>
     );
   }
 
   if (!authenticated || !data) {
     return (
-      <div className="page-stack">
+      <div className="page-stack dashboard-home">
         <section className="welcome-panel">
           <div className="welcome-copy">
-            <span className="eyebrow">الفصل الدراسي الأول · السنة الأولى</span>
+            <span className="eyebrow">السنة الأولى · الفصل الدراسي الأول</span>
             <h1>مرحبًا بك في UniMate</h1>
-            <p>سجّل دخولك للوصول إلى المقررات المسجلة ومخططك وإحصاءاتك الفعلية.</p>
+            <p>مساحتك للمذاكرة والمقررات والمواعيد وخطة دراسية منظمة.</p>
           </div>
         </section>
         <section className="surface-card auth-required-card">
-          <h2>ابدأ بمساحة دراستك</h2>
-          <p>لا تُعرض إحصاءات وهمية قبل تسجيل الدخول ووجود نشاط فعلي.</p>
+          <h2>ابدأ مساحتك الدراسية</h2>
+          <p>سجّل دخولك للوصول إلى المقررات المسجلة وتفاصيل تقدمك الفعلية.</p>
           <Link className="primary-button" href="/login">تسجيل الدخول</Link>
         </section>
       </div>
@@ -149,128 +172,197 @@ export function StudentDashboard() {
   }
 
   const maxActivity = Math.max(1, ...data.weeklyActivity.map((day) => day.count));
+  const todayDate = new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+  const courses = data.enrollments.length > 0
+    ? data.enrollments
+    : [];
 
   return (
-    <div className="page-stack">
+    <div className="page-stack dashboard-home">
       <section className="welcome-panel">
         <div className="welcome-copy">
-          <span className="eyebrow">الفصل الدراسي الأول · السنة الأولى</span>
+          <span className="eyebrow"><Sparkles size={14} /> {todayDate}</span>
           <h1>مرحبًا، {data.profile.name}</h1>
-          <p>
-            {data.profile.department || "القسم غير محدد"}
-            {data.profile.academicYear ? ` · السنة الأكاديمية ${data.profile.academicYear}` : ""}
-          </p>
+          <p>{data.profile.department || "القسم غير محدد"} · السنة الأكاديمية {data.profile.academicYear || 1}</p>
+          <div className="dashboard-welcome-actions">
+            <Link className="dashboard-welcome-button" href="/courses"><BookOpen size={16} /> متابعة مقرراتي</Link>
+            <Link className="dashboard-welcome-quiet" href="/planner">خطة المذاكرة <ArrowLeft size={15} /></Link>
+          </div>
         </div>
-        <div className="welcome-art" aria-hidden="true">
-          <div className="orbit orbit-one" />
-          <div className="welcome-book"><BookOpen size={42} strokeWidth={1.5} /></div>
-        </div>
+        <div className="dashboard-welcome-aside" aria-hidden="true"><span><GraduationCap size={34} /></span><i /><i /><i /></div>
       </section>
 
-      <section className="overview-grid" aria-label="ملخص التعلم">
-        <article className="overview-card">
-          <div className="overview-icon icon-blue"><Layers3 size={19} /></div>
-          <div><p className="overview-label">المقررات المسجلة</p><p className="overview-value">{data.metrics.enrolledSubjects}</p><p className="overview-note">حسب الالتحاق الفعلي</p></div>
+      <section className="dashboard-stat-grid" aria-label="ملخص الأداء الدراسي">
+        <article className="dashboard-stat-card">
+          <span className="dashboard-stat-icon"><GraduationCap size={18} /></span>
+          <div><small>المقررات المسجلة</small><strong>{data.metrics.enrolledSubjects}</strong><span>مقرر دراسي</span></div>
         </article>
-        <article className="overview-card">
-          <div className="overview-icon icon-violet"><BookOpen size={19} /></div>
-          <div><p className="overview-label">إكمال المحاضرات</p><p className="overview-value">{data.metrics.lectureProgress}%</p><p className="overview-note">{data.metrics.completedLectures} من {data.metrics.publishedLectures} محاضرة منشورة</p></div>
+        <article className="dashboard-stat-card">
+          <span className="dashboard-stat-icon"><BookOpen size={18} /></span>
+          <div><small>المحاضرات المكتملة</small><strong>{data.metrics.completedLectures}<em> / {data.metrics.publishedLectures}</em></strong><span>من إجمالي محاضرات مقرراتك</span></div>
         </article>
-        <article className="overview-card">
-          <div className="overview-icon icon-amber"><CalendarDays size={19} /></div>
-          <div><p className="overview-label">الامتحانات القادمة</p><p className="overview-value">{data.upcomingExams.length}</p><p className="overview-note">حسب الجدول المنشور</p></div>
+        <article className="dashboard-stat-card">
+          <span className="dashboard-stat-icon"><ClipboardCheck size={18} /></span>
+          <div><small>المهام المنجزة</small><strong>{data.metrics.completedTasks}<em> / {data.metrics.totalTasks}</em></strong><span>مهمة دراسية</span></div>
         </article>
-        <article className="overview-card">
-          <div className="overview-icon icon-green"><Clock3 size={19} /></div>
-          <div><p className="overview-label">مهام مكتملة</p><p className="overview-value">{data.metrics.completedTasks}</p><p className="overview-note">من أصل {data.metrics.totalTasks} مهام مسجلة</p></div>
+        <article className="dashboard-stat-card">
+          <span className="dashboard-stat-icon"><ChartIcon /></span>
+          <div><small>متوسط الاختبارات</small><strong>{data.metrics.quizAverage === null ? "—" : `${data.metrics.quizAverage}%`}</strong><span>{data.metrics.quizAttempts} محاولة اختبار</span></div>
         </article>
       </section>
 
-      <section className="dashboard-lower">
-        <article className="surface-card lower-card">
-          <div className="card-heading"><div><span className="eyebrow">اليوم</span><h2>مهام الدراسة</h2></div><CalendarDays size={19} className="muted-icon" /></div>
-          {data.todayTasks.length === 0 ? (
-            <div className="empty-state compact-empty"><div className="empty-icon"><Clock3 size={20} /></div><p>لا توجد مهام مجدولة اليوم</p></div>
-          ) : (
-            <div className="dashboard-task-list">
-              {data.todayTasks.map((task) => (
-                <div className="dashboard-task-row" key={task.id}>
-                  <span className={task.status === "COMPLETED" ? "task-dot completed" : "task-dot"} />
-                  <div><strong>{task.title}</strong><small>{task.subject?.name || "دراسة عامة"} · {task.durationMinutes} دقيقة</small></div>
-                </div>
-              ))}
+      <div className="dashboard-primary-grid">
+        <section className="surface-card dashboard-section-card">
+          <div className="card-heading">
+            <div><span className="eyebrow">مقرراتي</span><h2>تابع التعلم</h2></div>
+            <Link className="dashboard-link" href="/courses">عرض الكل <ArrowLeft size={14} /></Link>
+          </div>
+          {courses.length === 0 ? (
+            <div className="dashboard-course-empty">
+              <p>لا توجد مقررات مسجلة حاليًا.</p>
+              <Link className="secondary-button" href="/courses">استعراض المقررات</Link>
             </div>
-          )}
-        </article>
-
-        <article className="surface-card lower-card">
-          <div className="card-heading"><div><span className="eyebrow">الإشعارات</span><h2>آخر التحديثات</h2></div><Bell size={19} className="muted-icon" /></div>
-          {data.notifications.length === 0 ? (
-            <div className="empty-state compact-empty"><div className="empty-icon"><Bell size={20} /></div><p>لا توجد إشعارات مسجلة</p></div>
           ) : (
-            <div className="dashboard-notification-list">
-              {data.notifications.slice(0, 5).map((notification) => (
-                <Link className="dashboard-notification-row" href={notification.href || "/notifications"} key={notification.id}>
-                  <strong>{notification.title}</strong><small>{notification.body}</small>
+            <div className="dashboard-course-grid">
+              {courses.slice(0, 6).map((course) => (
+                <Link className="dashboard-course-link" href={`/subjects/${course.slug}`} key={course.id}>
+                  <span className="dashboard-course-icon"><BookOpen size={17} /></span>
+                  <span>
+                    <strong>{arabicSubjectNames[course.slug] || course.name}</strong>
+                    <small>{course.completedLectures} من {course.publishedLectures} محاضرة · {course.lectureProgress}%</small>
+                  </span>
+                  <ArrowLeft className="dashboard-course-arrow" size={14} />
                 </Link>
               ))}
             </div>
           )}
-        </article>
-      </section>
+        </section>
 
-      <section className="dashboard-lower">
-        <article className="surface-card lower-card">
-          <div className="card-heading"><div><span className="eyebrow">النشاط الأسبوعي</span><h2>آخر 7 أيام</h2></div></div>
-          <div className="activity-bars">
+        <section className="surface-card dashboard-section-card dashboard-progress-card">
+          <div className="card-heading">
+            <div><span className="eyebrow">التقدم الأسبوعي</span><h2>نشاط الدراسة</h2></div>
+            <Link className="dashboard-link" href="/progress" aria-label="عرض تقدمي"><ChartIcon /></Link>
+          </div>
+          <div className="dashboard-progress-total">
+            <strong>{data.metrics.lectureProgress}%</strong>
+            <span>إكمال المحاضرات</span>
+          </div>
+          <p className="dashboard-progress-caption">{data.metrics.completedLectures} محاضرة مكتملة من {data.metrics.publishedLectures}</p>
+          <div className="dashboard-progress-chart" aria-label="النشاط خلال آخر 7 أيام">
             {data.weeklyActivity.map((day) => (
-              <div className="activity-bar-column" key={day.date}>
-                <span style={{ height: `${day.count === 0 ? 4 : Math.max(8, Math.round((day.count / maxActivity) * 76))}px` }} />
+              <div className="dashboard-progress-day" key={day.date}>
+                <span>
+                  <i style={{ height: `${day.count === 0 ? 5 : Math.max(12, Math.round((day.count / maxActivity) * 70))}px` }} />
+                </span>
                 <small>{new Date(`${day.date}T12:00:00`).toLocaleDateString("ar-EG", { weekday: "narrow" })}</small>
               </div>
             ))}
           </div>
-        </article>
-        <article className="surface-card lower-card">
-          <div className="card-heading"><div><span className="eyebrow">المواد والأداء</span><h2>ملخص النشاط</h2></div></div>
-          <div className="dashboard-stat-list">
-            <div><span><Video size={15} /> فيديو مكتمل</span><strong>{data.metrics.watchedVideos}</strong></div>
-            <div><span><BookOpen size={15} /> ملفات تم تنزيلها</span><strong>{data.metrics.materialDownloads}</strong></div>
-            <div><span><Clock3 size={15} /> محاولات اختبارات</span><strong>{data.metrics.quizAttempts}</strong></div>
-            <div><span><Layers3 size={15} /> متوسط الاختبارات</span><strong>{data.metrics.quizAverage === null ? "غير متاح" : `${data.metrics.quizAverage}%`}</strong></div>
-          </div>
-        </article>
-      </section>
+        </section>
+      </div>
 
-      <section className="dashboard-lower">
-        <article className="surface-card lower-card">
-          <div className="card-heading"><div><span className="eyebrow">تابع التعلم</span><h2>آخر المحاضرات والفيديوهات</h2></div></div>
-          {data.recentLectures.length === 0 && data.recentVideos.length === 0 ? (
-            <div className="empty-state compact-empty"><p>لا يوجد نشاط تعلم مسجل بعد</p></div>
+      <div className="dashboard-primary-grid">
+        <section className="surface-card dashboard-section-card">
+          <div className="card-heading">
+            <div><span className="eyebrow">مهام اليوم</span><h2>خطتك القريبة</h2></div>
+            <Link className="dashboard-link" href="/planner">إدارة الخطة <ArrowLeft size={14} /></Link>
+          </div>
+          {data.todayTasks.length === 0 ? (
+            <p className="dashboard-empty-note">لا توجد مهام مجدولة اليوم. يمكنك إضافة مهمة من مخطط الدراسة.</p>
           ) : (
-            <div className="dashboard-recent-list">
-              {data.recentLectures.map((item) => (
-                <div className="dashboard-recent-row" key={`lecture-${item.id}`}><BookOpen size={16} /><div><strong>{item.title}</strong><small>{item.subject}</small></div></div>
-              ))}
-              {data.recentVideos.map((item) => (
-                <div className="dashboard-recent-row" key={`video-${item.id}`}><Video size={16} /><div><strong>{item.title}</strong><small>{item.subject} · {item.completed ? "مكتمل" : "قيد المشاهدة"}</small></div></div>
+            <div className="dashboard-task-list">
+              {data.todayTasks.slice(0, 5).map((task) => (
+                <div className="dashboard-task-row" key={task.id}>
+                  {task.status === "COMPLETED"
+                    ? <CheckCircle2 className="task-dot completed" size={17} />
+                    : <Clock3 className="task-dot" size={17} />}
+                  <div>
+                    <strong>{task.title}</strong>
+                    <small>{task.subject?.name || "دراسة عامة"} · {task.durationMinutes} دقيقة</small>
+                  </div>
+                </div>
               ))}
             </div>
           )}
-        </article>
-        <article className="surface-card lower-card">
-          <div className="card-heading"><div><span className="eyebrow">قريبًا</span><h2>الامتحانات القادمة</h2></div></div>
+        </section>
+
+        <section className="surface-card dashboard-section-card">
+          <div className="card-heading">
+            <div><span className="eyebrow">قريبًا</span><h2>الامتحانات</h2></div>
+            <Link className="dashboard-link" href="/exams">الجدول <ArrowLeft size={14} /></Link>
+          </div>
           {data.upcomingExams.length === 0 ? (
-            <div className="empty-state compact-empty"><p>لا توجد امتحانات منشورة</p></div>
+            <p className="dashboard-empty-note">لم تُنشر مواعيد امتحانات حتى الآن.</p>
           ) : (
-            <div className="dashboard-recent-list">
-              {data.upcomingExams.map((exam) => (
-                <div className="dashboard-recent-row" key={exam.id}><CalendarDays size={16} /><div><strong>{exam.title || exam.subject.name}</strong><small>{exam.subject.name} · {new Date(exam.startsAt).toLocaleString("ar-EG")}</small></div></div>
+            <div className="dashboard-continuation">
+              {data.upcomingExams.slice(0, 3).map((exam) => (
+                <div className="dashboard-continuation-item" key={exam.id}>
+                  <CalendarDays size={17} />
+                  <span>
+                    <strong>{exam.title || arabicSubjectNames[exam.subject.slug] || exam.subject.name}</strong>
+                    <small>{new Date(exam.startsAt).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" })}</small>
+                  </span>
+                </div>
               ))}
             </div>
           )}
-        </article>
-      </section>
+        </section>
+      </div>
+
+      <div className="dashboard-primary-grid">
+        <section className="surface-card dashboard-section-card">
+          <div className="card-heading">
+            <div><span className="eyebrow">استمر من حيث توقفت</span><h2>آخر النشاط الدراسي</h2></div>
+          </div>
+          <div className="dashboard-continuation">
+            {data.recentLectures.map((item) => (
+              <div className="dashboard-continuation-item" key={`lecture-${item.id}`}>
+                <BookOpen size={17} />
+                <span><strong>{item.title}</strong><small>{item.subject} · محاضرة مكتملة</small></span>
+              </div>
+            ))}
+            {data.recentVideos.map((item) => (
+              <div className="dashboard-continuation-item" key={`video-${item.id}`}>
+                <PlayCircle size={17} />
+                <span><strong>{item.title}</strong><small>{item.subject} · {item.completed ? "مكتمل" : "قيد المشاهدة"}</small></span>
+              </div>
+            ))}
+            {data.recentMaterials.map((item) => (
+              <div className="dashboard-continuation-item" key={`material-${item.id}`}>
+                <FileText size={17} />
+                <span><strong>{item.title}</strong><small>{item.subject} · تم التنزيل</small></span>
+              </div>
+            ))}
+            {data.recentLectures.length === 0 && data.recentVideos.length === 0 && data.recentMaterials.length === 0 && (
+              <p className="dashboard-empty-note">لم يتم تسجيل نشاط تعلم بعد. ابدأ من مقرراتك الدراسية.</p>
+            )}
+          </div>
+        </section>
+
+        <section className="surface-card dashboard-section-card">
+          <div className="card-heading">
+            <div><span className="eyebrow">آخر التحديثات</span><h2>الإعلانات والتنبيهات</h2></div>
+            <Link className="dashboard-link" href="/announcements">عرض الكل <ArrowLeft size={14} /></Link>
+          </div>
+          {data.notifications.length === 0 ? (
+            <p className="dashboard-empty-note">لا توجد إعلانات أو تنبيهات جديدة.</p>
+          ) : (
+            <div className="dashboard-continuation">
+              {data.notifications.slice(0, 3).map((notification) => (
+                <Link className="dashboard-continuation-item" href={notification.href || "/announcements"} key={notification.id}>
+                  <Bell size={17} />
+                  <span><strong>{notification.title}</strong><small>{notification.body}</small></span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
+
+function ChartIcon() {
+  return <span className="dashboard-link-icon" aria-hidden="true"><BookOpen size={15} /></span>;
+}
+/* HOT RELOAD TEST */

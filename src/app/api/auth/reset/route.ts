@@ -14,7 +14,10 @@ const resetSchema = z.object({
 
 export async function POST(request: Request) {
   const forwardedFor = (await headers()).get("x-forwarded-for");
-  const limiter = consumeRateLimit(`reset:${forwardedFor || "unknown"}`, 10, 60 * 60 * 1000);
+  const limiter = await consumeRateLimit(`reset:${forwardedFor || "unknown"}`, 10, 60 * 60 * 1000);
+  if (limiter.unavailable) {
+    return NextResponse.json({ error: "خدمة الحماية غير متاحة مؤقتًا. حاول لاحقًا." }, { status: 503 });
+  }
   if (!limiter.allowed) {
     return NextResponse.json(
       { error: "تجاوزت عدد محاولات استعادة كلمة المرور المسموح بها." },

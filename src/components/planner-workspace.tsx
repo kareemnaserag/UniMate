@@ -71,7 +71,7 @@ export function PlannerWorkspace() {
         }
       } catch (error) {
         console.error("Unable to load study tasks.", error);
-        if (active) setErrorMessage("Unable to load the planner.");
+        if (active)         setErrorMessage("تعذر تحميل مخطط الدراسة.");
       } finally {
         if (active) setLoading(false);
       }
@@ -83,16 +83,16 @@ export function PlannerWorkspace() {
   return (
     <div className="page-stack">
       <section className="page-intro">
-        <span className="eyebrow">YOUR ROUTINE</span>
-        <h1>Study Planner</h1>
-        <p>Plan study sessions around your courses and keep your week in view.</p>
+        <span className="eyebrow">روتينك الدراسي</span>
+        <h1>خطة المذاكرة</h1>
+        <p>خطط لجلسات الدراسة حول مقرراتك وتابع مهام الأسبوع.</p>
       </section>
 
       {!loading && !sessionUser && (
         <section className="surface-card auth-required-card">
-          <h2>Sign in to create study tasks</h2>
-          <p>Your planner is private and can only be changed from your account.</p>
-          <Link className="primary-button" href="/login">Sign in</Link>
+          <h2>سجّل الدخول لإضافة مهام الدراسة</h2>
+          <p>مخططك خاص ولا يمكن تعديله إلا من حسابك.</p>
+          <Link className="primary-button" href="/login">تسجيل الدخول</Link>
         </section>
       )}
 
@@ -120,10 +120,10 @@ export function PlannerWorkspace() {
                 const payload: unknown = await response.json();
                 if (!response.ok) {
                   const error = z.object({ error: z.string() }).safeParse(payload);
-                  throw new Error(error.success ? error.data.error : "Unable to add task.");
+                  throw new Error(error.success ? error.data.error : "تعذر إضافة المهمة.");
                 }
                 const parsed = taskResponseSchema.safeParse(payload);
-                if (!parsed.success) throw new Error("Invalid server response.");
+                if (!parsed.success) throw new Error("استجابة الخادم غير صالحة.");
                 setTasks((current) => [...current, parsed.data.task].sort((a, b) =>
                   a.scheduledFor.localeCompare(b.scheduledFor),
                 ));
@@ -136,24 +136,24 @@ export function PlannerWorkspace() {
                 setRemindAt("");
               } catch (error) {
                 console.error("Unable to add study task.", error);
-                setErrorMessage(error instanceof Error ? error.message : "Unable to add task.");
+                setErrorMessage(error instanceof Error ? error.message : "تعذر إضافة المهمة.");
               }
             }}
           >
             <div className="planner-form-grid">
               <label>
-                <span>Task</span>
+                <span>المهمة</span>
                 <input maxLength={160} onChange={(event) => setTitle(event.target.value)} required value={title} />
               </label>
               <label>
-                <span>Subject <small>(optional)</small></span>
+                <span>المقرر <small>(اختياري)</small></span>
                 <select onChange={(event) => setSubjectId(event.target.value)} value={subjectId}>
-                  <option value="">No subject</option>
+                  <option value="">دراسة عامة</option>
                   {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
                 </select>
               </label>
               <label>
-                <span>Date &amp; time</span>
+                <span>التاريخ والوقت</span>
                 <input
                   onChange={(event) => setScheduledFor(event.target.value)}
                   required
@@ -162,10 +162,10 @@ export function PlannerWorkspace() {
                 />
               </label>
               <label>
-                <span>Duration</span>
+                <span>المدة</span>
                 <select onChange={(event) => setDurationMinutes(event.target.value)} value={durationMinutes}>
                   {[30, 45, 60, 90, 120].map((duration) => (
-                    <option key={duration} value={duration}>{duration} minutes</option>
+                    <option key={duration} value={duration}>{duration} دقيقة</option>
                   ))}
                 </select>
               </label>
@@ -187,7 +187,7 @@ export function PlannerWorkspace() {
                 <input type="datetime-local" value={remindAt} onChange={(event) => setRemindAt(event.target.value)} />
               </label>
             </div>
-            <button className="primary-button" type="submit">Add study task</button>
+            <button className="primary-button" type="submit">إضافة مهمة دراسية</button>
           </form>
         </section>
       )}
@@ -260,13 +260,13 @@ export function PlannerWorkspace() {
       {sessionUser && (
         <section className="surface-card task-list-card">
           <div className="card-heading">
-            <div><span className="eyebrow">TASKS</span><h2>Upcoming study tasks</h2></div>
+            <div><span className="eyebrow">مهامك</span><h2>مهام الدراسة القادمة</h2></div>
             <span className="content-count">{tasks.length}</span>
           </div>
           {loading ? (
-            <div className="admin-empty">Loading tasks…</div>
+            <div className="admin-empty">جارٍ تحميل المهام…</div>
           ) : tasks.length === 0 ? (
-            <div className="admin-empty">No study tasks yet.</div>
+            <div className="admin-empty">لا توجد مهام دراسية بعد.</div>
           ) : (
             <div className="task-list">
               {tasks.map((task) => (
@@ -299,7 +299,7 @@ export function PlannerWorkspace() {
                     <strong className={task.status === "COMPLETED" ? "task-completed" : ""}>{task.title}</strong>
                     <span>
                       {task.subject?.name ? `${task.subject.name} · ` : ""}
-                      {new Date(task.scheduledFor).toLocaleString()} · {task.durationMinutes} min
+                      {new Date(task.scheduledFor).toLocaleString("ar-EG")} · {task.durationMinutes} دقيقة
                     </span>
                   </div>
                   <button
@@ -316,7 +316,7 @@ export function PlannerWorkspace() {
                     }}
                     type="button"
                   >
-                    Delete
+                    حذف
                   </button>
                 </article>
               ))}

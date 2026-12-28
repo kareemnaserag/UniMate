@@ -6,7 +6,6 @@ import {
   Atom,
   BookOpenText,
   Brain,
-  Calculator,
   Cpu,
   Languages,
   MessageCircleMore,
@@ -22,10 +21,20 @@ const subjectIcons = [
   Languages,
   BookOpenText,
   Scale,
-  Calculator,
   Brain,
   Sigma,
 ];
+
+const arabicNames: Record<string, string> = {
+  "communication-skills": "مهارات الاتصال",
+  electronics: "الإلكترونيات",
+  english: "اللغة الإنجليزية",
+  fundamentals: "أساسيات الحاسب",
+  "human-rights": "حقوق الإنسان",
+  "math-1": "رياضيات 1",
+  "scientific-thinking": "التفكير العلمي",
+  "math-0": "رياضيات 0",
+};
 
 export function SubjectCards() {
   const language = useLocale();
@@ -48,7 +57,7 @@ export function SubjectCards() {
             <span className="subject-code">
               {String(index + 1).padStart(2, "0")} / {String(subjects.length).padStart(2, "0")}
             </span>
-            <h3>{subject.name}</h3>
+            <h3>{arabicNames[subject.slug] || subject.name}</h3>
             <div className="subject-card-footer">
               <span>{contentLabel}</span>
               <span className="subject-dot" aria-hidden="true" />
